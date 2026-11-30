@@ -37,7 +37,7 @@ function App() {
         </>
       ) : null}
       <ContentDecor state={state} />
-      <DevtoolsBar state={state} />
+      <DevtoolsBars state={state} />
       <SwipeArrow />
       <div className="notices">
         {toast ? <div className="toast">{toast}</div> : null}
@@ -238,12 +238,15 @@ function ContentDecor({ state }: { state: AppState }) {
   )
 }
 
-function DevtoolsBar({ state }: { state: AppState }) {
+function DevtoolsBars({ state }: { state: AppState }) {
+  return (state.layout.devtools ?? []).map((docked) => {
+    const pageX = state.layout.views.find((view) => view.id === docked.id)?.rect.x ?? state.layout.content.x
+    return <DevtoolsBar key={docked.id} id={docked.id} bar={docked.bar} rect={docked.rect} paneWidth={docked.bar.x + docked.bar.width - pageX} />
+  })
+}
+
+function DevtoolsBar({ id, bar, rect, paneWidth }: { id: string; bar: Rect; rect: Rect; paneWidth: number }) {
   const drag = useRef<{ startX: number; width: number } | undefined>(undefined)
-  const devtools = state.layout.devtools
-  if (!devtools) return null
-  const { bar, rect } = devtools
-  const areaWidth = bar.x + bar.width - state.layout.content.x
   return (
     <>
       <div
@@ -256,7 +259,7 @@ function DevtoolsBar({ state }: { state: AppState }) {
         onPointerMove={(event) => {
           const start = drag.current
           if (!start) return
-          const width = devtoolsWidthWithin(areaWidth, start.width + start.startX - event.clientX)
+          const width = devtoolsWidthWithin(paneWidth, start.width + start.startX - event.clientX)
           if (width !== bar.width) dispatch({ type: 'settings', patch: { devtoolsWidth: width } })
         }}
         onPointerUp={() => (drag.current = undefined)}
@@ -265,10 +268,10 @@ function DevtoolsBar({ state }: { state: AppState }) {
       />
       <div className="pane-bar devtools-bar" style={{ left: bar.x, top: bar.y, width: bar.width, height: bar.height }}>
         <span className="devtools-title">Developer Tools</span>
-        <button className="icon-btn" title="Open in a separate window" onClick={() => dispatch({ type: 'devtoolsPopOut' })}>
+        <button className="icon-btn" title="Open in a separate window" onClick={() => dispatch({ type: 'devtoolsPopOut', id })}>
           <Icon name="external" size={14} />
         </button>
-        <button className="icon-btn" title="Close Developer Tools" onClick={() => dispatch({ type: 'devtools' })}>
+        <button className="icon-btn" title="Close Developer Tools" onClick={() => dispatch({ type: 'devtools', id })}>
           <Icon name="x" size={14} />
         </button>
       </div>

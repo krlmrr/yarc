@@ -31,7 +31,11 @@ export class DockedDevtools {
     view.webContents.on('before-input-event', (event, input) => this.onInput(tab, event, input))
     const forgetOnTabDestroyed = () => this.forget(tab, view)
     this.docked.set(tab, { view, forgetOnTabDestroyed })
-    const opened = new Promise<void>((resolve) => tab.wc.once('devtools-opened', () => resolve()))
+    const opened = new Promise<void>((resolve) => {
+      tab.wc.once('devtools-opened', () => resolve())
+      tab.wc.once('devtools-closed', () => resolve())
+      tab.wc.once('destroyed', () => resolve())
+    })
     tab.wc.once('devtools-closed', () => this.forget(tab, view))
     tab.wc.once('destroyed', forgetOnTabDestroyed)
     tab.wc.openDevTools({ mode: 'detach' })
@@ -57,7 +61,7 @@ export class DockedDevtools {
 
   async inspect(tab: LiveTab, x: number, y: number): Promise<void> {
     if (!this.docked.has(tab) && !tab.wc.isDevToolsOpened()) await this.open(tab)
-    tab.wc.inspectElement(x, y)
+    if (!tab.destroyed) tab.wc.inspectElement(x, y)
   }
 
   private forget(tab: LiveTab, view: WebContentsView): void {
