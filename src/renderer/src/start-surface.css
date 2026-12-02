@@ -9,23 +9,25 @@
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  padding: clamp(32px, 23vh, 184px) max(24px, calc((100% - 640px) / 2)) 24px;
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
   gap: 28px;
 }
 
 .start-search {
-  height: 56px;
-  padding: 0 18px;
+  flex: none;
+  height: 66px;
+  padding: 0 22px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-radius: var(--radius-2xl);
-  background: var(--panel);
+  gap: 14px;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--space) 10%, var(--panel));
   box-shadow: var(--shadow-lg);
-  color: var(--text-2);
-  font-size: var(--type-2xl);
+  color: var(--text-3);
+  font-size: var(--type-3xl);
   text-align: left;
 }
 

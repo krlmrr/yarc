@@ -132,8 +132,16 @@ test('launching to an empty window shows the start surface, not the command bar,
   const sidebar = await pageWithUrl('index.html')
   await expect(sidebar.locator('.start-surface')).toBeVisible()
   expect(await overlayKind()).toBe('none')
+  const box = (await sidebar.locator('.start-search').boundingBox())!
   await sidebar.locator('.start-search').click({ force: true })
   await expect.poll(overlayKind).toBe('command')
+  const { content } = (await state()).layout
+  const overlay = await pageWithUrl('overlay.html')
+  const barInWindow = async () => {
+    const bar = (await overlay.locator('.panel.command').boundingBox())!
+    return { x: content.x + bar.x, y: content.y + bar.y, width: bar.width }
+  }
+  await expect.poll(barInWindow).toEqual({ x: box.x, y: box.y, width: box.width })
   await dispatch({ type: 'overlay', mode: { kind: 'none' } })
 })
 

@@ -1,5 +1,6 @@
 import type { Action } from '../../shared/actions'
 import type { CommandId } from '../../shared/keymap'
+import { startSearchPlace } from '../../shared/start-search'
 import type { AppState, Rect } from '../../shared/types'
 import { activeSpace, dispatch, shortcutLabel } from './api'
 import { Icon } from './icons'
@@ -19,12 +20,13 @@ const GOOD_PARTS: { name: string; line: string; shortcut: CommandId; seeIt: Acti
 
 export function StartSurface({ state, rect }: { state: AppState; rect: Rect }) {
   const spaceDrawsTheSea = activeSpace(state).background === 'sea'
+  const search = startSearchPlace(rect, window.innerHeight)
   return (
     <div className="start-surface" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
       {spaceDrawsTheSea ? null : <Sea time="sunrise" moving={state.seaMoving} />}
-      <div className="start-column">
+      <div className="start-column" style={{ paddingTop: search.y, paddingInline: search.x }}>
         <button type="button" className="start-search" onClick={() => dispatch({ type: 'command', id: 'newTab' })}>
-          <Icon name="search" size={20} />
+          <Icon name="search" size={18} />
           <span>Search or Enter URL…</span>
           <kbd className="kbd">{shortcutLabel('newTab')}</kbd>
         </button>

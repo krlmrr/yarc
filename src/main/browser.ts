@@ -57,6 +57,7 @@ import { Media } from './features/media'
 import { Mirror, stillOf } from './features/mirror'
 import { DockedDevtools } from './features/docked-devtools'
 import { dockedDevtoolsLayout } from '../shared/devtools-layout'
+import { startSearchPlace } from '../shared/start-search'
 import { Peek, sameSite } from './features/peek'
 import { buildContextMenu } from './features/menus'
 import { Profiles, type ProfileRuntime } from './core/profiles'
@@ -1107,7 +1108,8 @@ export class Browser implements TabHost {
 
   private placed(mode: OverlayMode): OverlayMode {
     if (mode.kind !== 'command') return mode
-    const place = commandBarPlace(this.frame())
+    const frame = this.frame()
+    const place = this.cur.layout.views.length === 0 ? startSearchPlace(frame.content, frame.size.height) : commandBarPlace(frame)
     const unmoved = mode.place && mode.place.x === place.x && mode.place.y === place.y && mode.place.width === place.width
     return unmoved ? mode : { ...mode, place }
   }
