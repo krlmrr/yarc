@@ -277,11 +277,12 @@ function DevtoolsBars({ state }: { state: AppState }) {
     const page = state.layout.views.find((view) => view.id === docked.id)
     const paneStart = bottom ? (page?.bar ?? page?.rect)?.y ?? state.layout.content.y : (page?.rect.x ?? state.layout.content.x)
     const paneSpan = bottom ? docked.rect.y + docked.rect.height - paneStart : docked.bar.x + docked.bar.width - paneStart
-    return <DevtoolsBar key={docked.id} id={docked.id} bottom={bottom} bar={docked.bar} rect={docked.rect} paneSpan={paneSpan} />
+    const splitPaneBar = page?.bar?.height ?? 0
+    return <DevtoolsBar key={docked.id} id={docked.id} bottom={bottom} bar={docked.bar} rect={docked.rect} paneSpan={paneSpan} splitPaneBar={splitPaneBar} />
   })
 }
 
-function DevtoolsBar({ id, bottom, bar, rect, paneSpan }: { id: string; bottom: boolean; bar: Rect; rect: Rect; paneSpan: number }) {
+function DevtoolsBar({ id, bottom, bar, rect, paneSpan, splitPaneBar }: { id: string; bottom: boolean; bar: Rect; rect: Rect; paneSpan: number; splitPaneBar: number }) {
   const drag = useRef<{ start: number; size: number } | undefined>(undefined)
   const size = bottom ? bar.height + rect.height : bar.width
   const edge = bottom
@@ -300,7 +301,7 @@ function DevtoolsBar({ id, bottom, bar, rect, paneSpan }: { id: string; bottom: 
           const from = drag.current
           if (!from) return
           const wanted = from.size + from.start - (bottom ? event.clientY : event.clientX)
-          const resized = bottom ? devtoolsHeightWithin(paneSpan, wanted) : devtoolsWidthWithin(paneSpan, wanted)
+          const resized = bottom ? devtoolsHeightWithin(paneSpan, wanted, splitPaneBar) : devtoolsWidthWithin(paneSpan, wanted)
           if (resized !== size) dispatch({ type: 'settings', patch: bottom ? { devtoolsHeight: resized } : { devtoolsWidth: resized } })
         }}
         onPointerUp={() => (drag.current = undefined)}

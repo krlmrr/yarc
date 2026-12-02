@@ -876,7 +876,12 @@ export class Browser implements TabHost {
           const tab = this.liveFor(item)
           tab.view.setBorderRadius(8)
           const devtoolsView = this.devtools.viewOf(tab)
-          const docked = devtoolsView && dockedDevtoolsLayout(pane.rect, { bottom: settings.devtoolsBottom, width: settings.devtoolsWidth, height: settings.devtoolsHeight })
+          const docked = devtoolsView && dockedDevtoolsLayout(pane.rect, {
+            bottom: settings.devtoolsBottom,
+            width: settings.devtoolsWidth,
+            height: settings.devtoolsHeight,
+            splitPaneBar: split ? PANE_BAR : 0
+          })
           const area = docked?.page ?? pane.rect
           if (split) {
             const { x, y, width, height } = area
