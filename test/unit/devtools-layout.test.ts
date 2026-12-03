@@ -44,6 +44,22 @@ test('in a split pane, the page keeps its 200px below the pane bar', () => {
   assert.equal(layout.page.height - 32, 200)
 })
 
+test('in a split pane too short for the page and DevTools, the page gives up its 200px before DevTools give up their bar', () => {
+  const layout = dockedDevtoolsLayout({ x: 0, y: 100, width: 800, height: 250 }, below(320, 32))
+  assert.equal(layout.bar.height, 32)
+  assert.equal(layout.devtools.y + layout.devtools.height, 350)
+  assert.equal(layout.page.height, 250 - 6 - 32)
+})
+
+test('in a split pane barely taller than its own bar, docked DevTools still end inside it', () => {
+  const layout = dockedDevtoolsLayout({ x: 0, y: 100, width: 800, height: 50 }, below(320, 32))
+  assert.ok(layout.page.height >= 32)
+  assert.ok(layout.bar.y >= layout.page.y + layout.page.height)
+  assert.ok(layout.bar.y + layout.bar.height <= 150)
+  assert.equal(layout.devtools.y, layout.bar.y + layout.bar.height)
+  assert.ok(layout.devtools.y + layout.devtools.height <= 150)
+})
+
 test('in a content area too narrow for both, DevTools still end inside it', () => {
   const layout = dockedDevtoolsLayout({ x: 480, y: 8, width: 100, height: 600 }, right(480))
   assert.equal(layout.page.width, 0)

@@ -18,8 +18,10 @@ export function devtoolsWidthWithin(contentWidth: number, wanted: number): numbe
 }
 
 export function devtoolsHeightWithin(paneHeight: number, wantedWithBar: number, splitPaneBar: number): number {
-  const room = paneHeight - splitPaneBar - PAGE_MIN.height - SPLIT_GAP
-  return Math.round(Math.max(0, Math.min(Math.max(wantedWithBar, DEVTOOLS_HEIGHT.min), DEVTOOLS_HEIGHT.max, room)))
+  const roomBesidePage = paneHeight - splitPaneBar - PAGE_MIN.height - SPLIT_GAP
+  const roomBesidePageBar = paneHeight - splitPaneBar - SPLIT_GAP
+  const fitted = Math.max(PANE_BAR, Math.min(Math.max(wantedWithBar, DEVTOOLS_HEIGHT.min), DEVTOOLS_HEIGHT.max, roomBesidePage))
+  return Math.round(Math.max(0, Math.min(fitted, roomBesidePageBar)))
 }
 
 export function dockedDevtoolsLayout(content: Rect, dock: DevtoolsDock): { page: Rect; bar: Rect; devtools: Rect } {
@@ -27,10 +29,11 @@ export function dockedDevtoolsLayout(content: Rect, dock: DevtoolsDock): { page:
     const height = devtoolsHeightWithin(content.height, dock.height, dock.splitPaneBar)
     const pageHeight = Math.max(0, content.height - height - SPLIT_GAP)
     const y = content.y + pageHeight + SPLIT_GAP
+    const barHeight = Math.min(PANE_BAR, height)
     return {
       page: { ...content, height: pageHeight },
-      bar: { x: content.x, y, width: content.width, height: PANE_BAR },
-      devtools: { x: content.x, y: y + PANE_BAR, width: content.width, height: Math.max(0, height - PANE_BAR) }
+      bar: { x: content.x, y, width: content.width, height: barHeight },
+      devtools: { x: content.x, y: y + barHeight, width: content.width, height: height - barHeight }
     }
   }
   const width = devtoolsWidthWithin(content.width, dock.width)
