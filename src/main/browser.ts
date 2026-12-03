@@ -43,6 +43,7 @@ import { afterEvent, startTour, type TourEvent, type TourProgress } from '../sha
 import { routeFor } from '../shared/link-routes'
 import { addressAfterNavigation, hostOf } from '../shared/url'
 import { appearanceOf } from '../shared/sea'
+import { showsRevealedSidebar } from '../shared/sidebar-geometry'
 import type { ImportSummary } from '../shared/onboarding'
 import { AdBlock } from './net/adblock'
 import { BEND_SCREENS, Bends } from './features/bends'
@@ -822,8 +823,7 @@ export class Browser implements TabHost {
   }
 
   overlayShowsSidebar(): boolean {
-    const mode = this.window.overlayMode
-    return mode.kind === 'sidebar' || (mode.kind === 'extensions' && !!mode.overSidebar)
+    return showsRevealedSidebar(this.window.overlayMode)
   }
 
   private peekArea(): Rect {
@@ -1004,7 +1004,7 @@ export class Browser implements TabHost {
     if (current.kind === 'find' && mode.kind !== 'find') this.activeTab()?.wc.stopFindInPage('keepSelection')
     if (mode.kind !== 'sidebar') this.cur.sidebarReveal = false
     if (mode.kind !== 'sidebar' && mode.kind !== 'split-drop') this.cur.tabDrag = undefined
-    this.watchSidebarReveal(mode.kind === 'sidebar' && !this.cur.tabDrag)
+    this.watchSidebarReveal(showsRevealedSidebar(mode) && !this.cur.tabDrag)
     if (mode.kind !== 'switcher') this.cur.switcher = undefined
     if (mode.kind !== 'space-editor' && this.colorPreview?.window === this.cur) this.colorPreview = undefined
     mode = this.placed(mode)

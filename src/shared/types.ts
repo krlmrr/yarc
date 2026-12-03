@@ -384,7 +384,7 @@ export type OverlayMode =
   /** No `folderId` = a new one. */
   | { kind: 'live-folder'; folderId?: ID }
   | { kind: 'sidebar' }
-  /** `anchor`: the puzzle button, in window coordinates. */
+  /** `anchor`: the puzzle button, in the overlay's coordinates: over the revealed sidebar the overlay stays the sidebar's strip. */
   | { kind: 'extensions'; profileId: ID; anchor: Rect; overSidebar?: boolean }
   | { kind: 'adblock'; itemId: ID; anchor: Rect }
   | { kind: 'switcher'; order: ID[]; index: number }

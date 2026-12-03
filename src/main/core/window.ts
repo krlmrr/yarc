@@ -1,6 +1,7 @@
 import { nativeTheme, screen, WebContentsView, type BrowserWindow, type BrowserWindowConstructorOptions, type Point, type Rectangle, type View, type WebContents } from 'electron'
 import { release } from 'node:os'
 import { IPC } from '../../shared/ipc'
+import { showsRevealedSidebar } from '../../shared/sidebar-geometry'
 import type { OverlayMode } from '../../shared/types'
 import type { AgentBarView } from './agent-bar-view'
 import type { PromptView } from './prompt-view'
@@ -202,7 +203,7 @@ export class MainWindow {
 
   /** <browser-action-list> measures its anchor inside the view showing the sidebar, not the window. */
   sidebarOrigin(): Point {
-    if (this.overlayMode.kind !== 'sidebar') return { x: 0, y: 0 }
+    if (!showsRevealedSidebar(this.overlayMode)) return { x: 0, y: 0 }
     const { x, y } = this.overlay.getBounds()
     return { x, y }
   }

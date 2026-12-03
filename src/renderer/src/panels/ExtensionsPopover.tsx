@@ -18,9 +18,8 @@ export function ExtensionsPopover({ state, profileId, anchor, close }: { state: 
   const open = (event: MouseEvent, extensionId: string) => {
     event.stopPropagation()
     event.preventDefault()
-    // Before closing: main places the popup from where this overlay is when the activation arrives, and closing over the revealed sidebar shrinks it to the sidebar.
-    void browserAction().activate(partitionOf(profileId), { eventType: 'click', extensionId, tabId: tab ?? -1, alignment, anchorRect: anchor })
     close()
+    void browserAction().activate(partitionOf(profileId), { eventType: 'click', extensionId, tabId: tab ?? -1, alignment, anchorRect: anchor })
   }
 
   return (

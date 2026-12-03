@@ -497,11 +497,8 @@ export async function dispatch(browser: Browser, action: Action): Promise<void> 
       for (const owner of new Set([browser.main ?? browser, browser])) changeSettings(owner, { adblock: false })
       browser.emitAll()
       return browser.toast('Ad blocking is off. Turn it back on in Settings.')
-    case 'extensionsPopover': {
-      const origin = browser.sidebarOrigin(browser.window.win) ?? { x: 0, y: 0 }
-      const anchor = { ...action.anchor, x: action.anchor.x + origin.x, y: action.anchor.y + origin.y }
-      return browser.setOverlay({ kind: 'extensions', profileId: action.profileId, anchor, overSidebar: browser.window.overlayMode.kind === 'sidebar' })
-    }
+    case 'extensionsPopover':
+      return browser.setOverlay({ kind: 'extensions', profileId: action.profileId, anchor: action.anchor, overSidebar: browser.window.overlayMode.kind === 'sidebar' })
     case 'itemMenu':
       return buildItemMenu(browser, action.id)?.popup({ window: browser.window.win })
     case 'folderMenu':

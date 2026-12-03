@@ -13,20 +13,23 @@ export interface WindowFrame {
   captionHeight: number
 }
 
+function revealedSidebarStrip({ size, settings }: WindowFrame): Rectangle {
+  const sidebarWidth = settings.sidebarWidth + PAD
+  return { x: settings.sidebarRight ? size.width - sidebarWidth : 0, y: 0, width: sidebarWidth, height: size.height }
+}
+
 export function overlayRect(mode: OverlayMode, frame: WindowFrame, tabDrag: boolean): Rectangle | undefined {
   const { width, height } = frame.size
   const whole = { x: 0, y: 0, width, height }
-  const { content, settings } = frame
+  const { content } = frame
   const centeredX = (cardWidth: number) => Math.round(content.x + (content.width - cardWidth) / 2)
   switch (mode.kind) {
     case 'none':
       return undefined
-    case 'sidebar': {
-      if (tabDrag) return whole
-      const sidebarWidth = settings.sidebarWidth + PAD
-      return { x: settings.sidebarRight ? width - sidebarWidth : 0, y: 0, width: sidebarWidth, height }
-    }
+    case 'sidebar':
+      return tabDrag ? whole : revealedSidebarStrip(frame)
     case 'extensions':
+      return mode.overSidebar ? revealedSidebarStrip(frame) : whole
     case 'adblock':
     case 'bends':
       return whole

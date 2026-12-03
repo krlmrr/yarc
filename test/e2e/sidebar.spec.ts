@@ -430,20 +430,28 @@ test('the extensions list opens over the peeking sidebar without redrawing it, a
   await expect.poll(focused).toEqual({ page: true, overlay: false })
 })
 
-test('the peeking sidebar’s grain stays inside it while the extensions list covers the window', async () => {
-  const floating = await peekingSidebar()
-  await openExtensionsList(floating)
-  await expect.poll(() => floating.evaluate(() => document.getAnimations().length)).toBe(0)
-  const png = await floating.screenshot({ omitBackground: true })
-  const mostOpaqueOverThePage = await app.evaluate(({ nativeImage }, encoded) => {
-    const image = nativeImage.createFromBuffer(Buffer.from(encoded, 'base64'))
-    const { width, height } = image.getSize()
-    const pixels = image.toBitmap()
-    let most = 0
-    for (let y = Math.round(height / 2); y < height / 2 + 40; y++) for (let x = width - 80; x < width - 40; x++) most = Math.max(most, pixels[(y * width + x) * 4 + 3])
-    return most
-  }, png.toString('base64'))
-  expect(mostOpaqueOverThePage).toBe(0)
+for (const sidebarRight of [false, true]) {
+  test(`the extensions list opens inside the narrowest peeking sidebar on the ${sidebarRight ? 'right' : 'left'}, which doesn’t move or redraw at another size`, async () => {
+    await dispatch({ type: 'settings', patch: { sidebarRight, sidebarWidth: 200 } })
+    const floating = await peekingSidebar()
+    const overlayBounds = () => app.evaluate(() => (globalThis as any).arcBrowser.window.overlay.getBounds())
+    const strip = await overlayBounds()
+
+    await openExtensionsList(floating)
+    expect(await overlayBounds()).toEqual(strip)
+    const list = await floating.evaluate(() => {
+      const box = document.querySelector('.popover')!.getBoundingClientRect()
+      return { insideTheSidebar: box.left >= 0 && box.right <= innerWidth }
+    })
+    expect(list).toEqual({ insideTheSidebar: true })
+  })
+}
+
+test('moving the pointer over the page puts the extensions list away with the peeking sidebar', async () => {
+  await openTab('/list-away')
+  await openExtensionsList(await peekingSidebar())
+  await app.evaluate(() => (globalThis as any).arcBrowser.activeTab().wc.sendInputEvent({ type: 'mouseMove', x: 600, y: 200 }))
+  await expect.poll(overlayKind).toBe('none')
 })
 
 test('showing the sidebar while the extensions list is open over the peeking one closes both', async () => {

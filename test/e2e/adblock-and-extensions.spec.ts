@@ -382,8 +382,10 @@ test('an extension opened from the puzzle button’s list opens inside the windo
   await puzzleButton(revealed).click()
   await expect.poll(overlayKind).toBe('extensions')
   const revealedWidth = await revealed.evaluate(() => window.innerWidth)
+  const strip = await app.evaluate(() => (globalThis as any).arcBrowser.window.overlay.getBounds())
+  expect(strip.x, 'the list opens over the sidebar, on the right').toBeGreaterThan(width / 2)
   const card = (await revealed.locator('.popover').boundingBox())!
-  expect(card.x, 'the list opens beside the hidden sidebar').toBeGreaterThan(revealedWidth / 2)
+  expect(card.x >= 0 && card.x + card.width <= revealedWidth, 'the list fits in the sidebar').toBe(true)
   const floatingSidebar = (await revealed.locator('.sidebar.floating').boundingBox())!
   expect(floatingSidebar.x + floatingSidebar.width, 'the sidebar stays out on the right under the list').toBeGreaterThan(revealedWidth - 20)
   expect(await revealed.evaluate(() => document.documentElement.dataset.appearance), 'the sidebar keeps its space’s dark look').toBe('dark')

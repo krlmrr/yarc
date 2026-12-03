@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { appearanceOf } from '../../shared/sea'
 import { createRoot } from 'react-dom/client'
 import { MAX_PANES, paneIds, placePane, previewRect, sideAt, type Side } from '../../shared/split'
-import { SIDEBAR_PAD } from '../../shared/sidebar-geometry'
+import { showsRevealedSidebar, SIDEBAR_PAD } from '../../shared/sidebar-geometry'
 import { findItem, tabTitle } from '../../shared/tree'
 import type { AppState, ID, Rect } from '../../shared/types'
 import { activeSpace, arc, cx, dispatch, displayHost, isMac, useAppState, useOverlayMode, useSpaceTheme, useToast } from './api'
@@ -34,8 +34,7 @@ function App() {
   const state = useAppState()
   const { mode, opened } = useOverlayMode()
   const space = state ? activeSpace(state) : undefined
-  const showsRevealedSidebar = mode.kind === 'sidebar' || (mode.kind === 'extensions' && !!mode.overSidebar)
-  const appearanceOfRevealedSidebarOnly = showsRevealedSidebar && space ? appearanceOf(space) : undefined
+  const appearanceOfRevealedSidebarOnly = showsRevealedSidebar(mode) && space ? appearanceOf(space) : undefined
   useSpaceTheme(space, appearanceOfRevealedSidebarOnly)
 
   if (!state || mode.kind === 'none') return null
