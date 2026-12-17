@@ -10,7 +10,8 @@ import { commandForInput, type CommandId } from '../../shared/keymap'
 import { validSettingsPatch } from '../../shared/settings'
 import { resizeGroup, splitOf } from '../../shared/split'
 import { findCanvas, findFolder, findItem, spaceItems } from '../../shared/tree'
-import type { ID } from '../../shared/types'
+import { showsPeekingSidebar } from '../../shared/sidebar-geometry'
+import type { ID, OverlayMode } from '../../shared/types'
 import { hostOf } from '../../shared/url'
 import type { Browser } from '../browser'
 import { openInChrome } from '../core/chrome'
@@ -460,7 +461,7 @@ async function perform(browser: Browser, action: Action): Promise<void> {
     case 'windowButton':
       return pressWindowButton(browser.window.win, action.button)
     case 'overlay':
-      return browser.setOverlay(action.mode)
+      return closesListOverPeekingSidebar(browser, action.mode) ? backToPeekingSidebar(browser) : browser.setOverlay(action.mode)
     case 'previewSpaceColors':
       browser.colorPreview = { window: browser.cur, spaceId: action.spaceId, color: action.color, color2: action.color2 || undefined }
       return browser.emitSoon()
@@ -604,8 +605,8 @@ async function perform(browser: Browser, action: Action): Promise<void> {
       return setAiHintsEverywhere(browser, true)
     case 'extensionsPopover': {
       if (browser.cur.peek) browser.expandPeek()
-      const origin = browser.sidebarOrigin(browser.window.win) ?? { x: 0, y: 0 }
-      return browser.setOverlay({ kind: 'extensions', profileId: action.profileId, hiddenPins: action.hiddenPins, anchor: { ...action.anchor, x: action.anchor.x + origin.x, y: action.anchor.y + origin.y } })
+      const overSidebar = browser.window.overlayMode.kind === 'sidebar'
+      return browser.setOverlay({ kind: 'extensions', profileId: action.profileId, hiddenPins: action.hiddenPins, anchor: action.anchor, overSidebar })
     }
     case 'itemMenu':
       return buildItemMenu(browser, action.id)?.popup({ window: browser.window.win })
@@ -682,11 +683,24 @@ async function toastWhenLoaded(browser: Browser, window: Browser['cur'], loading
   browser.resumeIn(window, () => browser.toast(toastText))
 }
 
+function closesListOverPeekingSidebar(browser: Browser, next: OverlayMode): boolean {
+  const current = browser.window.overlayMode
+  return next.kind === 'none' && current.kind === 'extensions' && !!current.overSidebar && !browser.state.settings.sidebarVisible
+}
+
+/** The reveal watcher, not the list, decides when the sidebar goes: the pointer may still be over it. */
+function backToPeekingSidebar(browser: Browser): void {
+  const listHadKeyboard = !!browser.window.overlay?.webContents.isFocused()
+  browser.setOverlay({ kind: 'sidebar' }, false)
+  browser.cur.sidebarReveal = true
+  if (listHadKeyboard) browser.focusWhatIsShown()
+}
+
 function toggleSidebar(browser: Browser): void {
   const settings = browser.state.settings
   settings.sidebarVisible = !settings.sidebarVisible
   browser.cur.sidebarReveal = false
-  if (browser.window.overlayMode.kind === 'sidebar') browser.window.setOverlay({ kind: 'none' }, undefined)
+  if (showsPeekingSidebar(browser.window.overlayMode)) browser.window.setOverlay({ kind: 'none' }, undefined)
   browser.relayout()
   if (browser.tour && browser.window.overlayMode.kind === 'none') browser.setOverlay({ kind: 'tour' }, false)
   browser.tourEvent('toggleSidebar')

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { release } from 'node:os'
 import {
   activeTabId,
@@ -527,4 +527,74 @@ test('Reduce motion in Settings turns off animations across the main window, ove
   await normalToastPage.emulateMedia({ reducedMotion: 'no-preference' })
   await expect(normalToastPage.locator('.toast', { hasText: 'Normal toast' })).toBeVisible()
   expect(await durationSeconds(normalToastPage, '.toast')).toBeGreaterThan(0.05)
+})
+
+/** Windows and Linux keep the puzzle button in the toolbar unless the address is in the sidebar. */
+async function peekingSidebarWithPuzzleButton(): Promise<Page> {
+  if (process.platform !== 'darwin') {
+    await dispatch({ type: 'settings', patch: { addressInSidebar: true } })
+    await expect.poll(onlyNewWindowLeft, 'the window was opened again for the address in the sidebar').toBe(true)
+  }
+  await moveWindowOffThePointer()
+  await revealHiddenSidebar()
+  const floating = await overlay()
+  await expect(floating.locator('.sidebar.floating')).toBeVisible()
+  return floating
+}
+
+async function openExtensionsList(floating: Page): Promise<void> {
+  await floating.getByRole('button', { name: 'Extensions', exact: true }).click()
+  await expect.poll(overlayKind).toBe('extensions')
+  await expect(floating.locator('.popover')).toBeVisible()
+}
+
+const overlayBounds = () => app.evaluate(() => (globalThis as any).arcBrowser.window.overlay.getBounds())
+
+test('the extensions list opens over the peeking sidebar without redrawing it, and closing it leaves the sidebar out and the page with the keyboard', async () => {
+  await openTab('/keyboard-after-list')
+  const floating = await peekingSidebarWithPuzzleButton()
+  await floating.evaluate(() => ((document.querySelector('.sidebar.floating') as any).drawnBeforeTheList = true))
+
+  await openExtensionsList(floating)
+  expect(await floating.evaluate(() => (document.querySelector('.sidebar.floating') as any)?.drawnBeforeTheList), 'the same sidebar, not a new one sliding in').toBe(true)
+
+  await closeOverlay()
+  expect(await overlayKind()).toBe('sidebar')
+  await expect(floating.locator('.sidebar.floating')).toBeVisible()
+  const focused = () =>
+    app.evaluate(() => {
+      const browser = (globalThis as any).arcBrowser
+      return { page: browser.activeTab().wc.isFocused(), overlay: browser.window.overlay.webContents.isFocused() }
+    })
+  await expect.poll(focused).toEqual({ page: true, overlay: false })
+})
+
+for (const sidebarRight of [false, true]) {
+  test(`the extensions list opens inside the narrowest peeking sidebar on the ${sidebarRight ? 'right' : 'left'}, which keeps its place and size, below the top bar`, async () => {
+    await dispatch({ type: 'settings', patch: { sidebarRight, sidebarWidth: 200 } })
+    const floating = await peekingSidebarWithPuzzleButton()
+    const strip = await overlayBounds()
+
+    await openExtensionsList(floating)
+    expect(await overlayBounds()).toEqual(strip)
+    const fits = await floating.evaluate(() => {
+      const box = document.querySelector('.popover')!.getBoundingClientRect()
+      return box.left >= 0 && box.right <= innerWidth
+    })
+    expect(fits, 'the list fits inside the sidebar').toBe(true)
+  })
+}
+
+test('moving the pointer over the page puts the extensions list away with the peeking sidebar', async () => {
+  await openTab('/list-away')
+  await openExtensionsList(await peekingSidebarWithPuzzleButton())
+  await app.evaluate(() => (globalThis as any).arcBrowser.activeTab().wc.sendInputEvent({ type: 'mouseMove', x: 600, y: 200 }))
+  await expect.poll(overlayKind).toBe('none')
+})
+
+test('showing the sidebar while the extensions list is open over the peeking one closes both', async () => {
+  await openExtensionsList(await peekingSidebarWithPuzzleButton())
+  await dispatch({ type: 'toggleSidebar' })
+  expect(await sidebarShown()).toBe(true)
+  await expect.poll(overlayKind).toBe('none')
 })
