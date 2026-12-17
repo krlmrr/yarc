@@ -11,7 +11,7 @@ import { validSettingsPatch } from '../../shared/settings'
 import { resizeGroup, splitOf } from '../../shared/split'
 import { findCanvas, findFolder, findItem, spaceItems } from '../../shared/tree'
 import { showsPeekingSidebar } from '../../shared/sidebar-geometry'
-import type { ID, OverlayMode } from '../../shared/types'
+import type { ID } from '../../shared/types'
 import { hostOf } from '../../shared/url'
 import type { Browser } from '../browser'
 import { openInChrome } from '../core/chrome'
@@ -141,8 +141,7 @@ export function handleInput(browser: Browser, event: Event, input: Input): void 
       if (skippedTheImport) browser.toast('Welcome skipped. Bring your tabs over from Arc, Chrome or Zen any time in Settings › Import.')
       return
     }
-    browser.setOverlay({ kind: 'none' })
-    return
+    return closePanel(browser)
   }
   const cmd = commandForInput(input, isMac, browser.state.settings.shortcuts)
   if (!cmd) return
@@ -461,7 +460,7 @@ async function perform(browser: Browser, action: Action): Promise<void> {
     case 'windowButton':
       return pressWindowButton(browser.window.win, action.button)
     case 'overlay':
-      return closesListOverPeekingSidebar(browser, action.mode) ? backToPeekingSidebar(browser) : browser.setOverlay(action.mode)
+      return action.mode.kind === 'none' ? closePanel(browser) : browser.setOverlay(action.mode)
     case 'previewSpaceColors':
       browser.colorPreview = { window: browser.cur, spaceId: action.spaceId, color: action.color, color2: action.color2 || undefined }
       return browser.emitSoon()
@@ -605,7 +604,7 @@ async function perform(browser: Browser, action: Action): Promise<void> {
       return setAiHintsEverywhere(browser, true)
     case 'extensionsPopover': {
       if (browser.cur.peek) browser.expandPeek()
-      const overSidebar = browser.window.overlayMode.kind === 'sidebar'
+      const overSidebar = browser.window.overlayMode.kind === 'sidebar' && puzzleButtonInSidebar(browser)
       return browser.setOverlay({ kind: 'extensions', profileId: action.profileId, hiddenPins: action.hiddenPins, anchor: action.anchor, overSidebar })
     }
     case 'itemMenu':
@@ -683,9 +682,12 @@ async function toastWhenLoaded(browser: Browser, window: Browser['cur'], loading
   browser.resumeIn(window, () => browser.toast(toastText))
 }
 
-function closesListOverPeekingSidebar(browser: Browser, next: OverlayMode): boolean {
+const puzzleButtonInSidebar = (browser: Browser): boolean => isMac || browser.state.settings.addressInSidebar
+
+function closePanel(browser: Browser): void {
   const current = browser.window.overlayMode
-  return next.kind === 'none' && current.kind === 'extensions' && !!current.overSidebar && !browser.state.settings.sidebarVisible
+  if (current.kind === 'extensions' && current.overSidebar && !browser.state.settings.sidebarVisible) return backToPeekingSidebar(browser)
+  browser.setOverlay({ kind: 'none' })
 }
 
 /** The reveal watcher, not the list, decides when the sidebar goes: the pointer may still be over it. */

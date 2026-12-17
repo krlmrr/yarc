@@ -534,6 +534,8 @@ async function peekingSidebarWithPuzzleButton(): Promise<Page> {
   if (process.platform !== 'darwin') {
     await dispatch({ type: 'settings', patch: { addressInSidebar: true } })
     await expect.poll(onlyNewWindowLeft, 'the window was opened again for the address in the sidebar').toBe(true)
+    // The old window's overlay page can still be listed for a moment, and overlay() would return it.
+    await expect.poll(() => app.windows().filter((page) => page.url().includes('overlay.html')).length).toBeLessThanOrEqual(1)
   }
   await moveWindowOffThePointer()
   await revealHiddenSidebar()
@@ -550,7 +552,7 @@ async function openExtensionsList(floating: Page): Promise<void> {
 
 const overlayBounds = () => app.evaluate(() => (globalThis as any).arcBrowser.window.overlay.getBounds())
 
-test('the extensions list opens over the peeking sidebar without redrawing it, and closing it leaves the sidebar out and the page with the keyboard', async () => {
+test('the extensions list opens over the peeking sidebar without redrawing it, and Escape or a click beside it leaves the sidebar out and the page with the keyboard', async () => {
   await openTab('/keyboard-after-list')
   const floating = await peekingSidebarWithPuzzleButton()
   await floating.evaluate(() => ((document.querySelector('.sidebar.floating') as any).drawnBeforeTheList = true))
@@ -558,15 +560,31 @@ test('the extensions list opens over the peeking sidebar without redrawing it, a
   await openExtensionsList(floating)
   expect(await floating.evaluate(() => (document.querySelector('.sidebar.floating') as any)?.drawnBeforeTheList), 'the same sidebar, not a new one sliding in').toBe(true)
 
-  await closeOverlay()
-  expect(await overlayKind()).toBe('sidebar')
-  await expect(floating.locator('.sidebar.floating')).toBeVisible()
   const focused = () =>
     app.evaluate(() => {
       const browser = (globalThis as any).arcBrowser
       return { page: browser.activeTab().wc.isFocused(), overlay: browser.window.overlay.webContents.isFocused() }
     })
+  await app.evaluate(() => (globalThis as any).arcBrowser.window.overlay.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }))
+  await expect.poll(overlayKind, 'Escape').toBe('sidebar')
+  await expect(floating.locator('.sidebar.floating')).toBeVisible()
   await expect.poll(focused).toEqual({ page: true, overlay: false })
+
+  await openExtensionsList(floating)
+  await closeOverlay()
+  expect(await overlayKind(), 'a click beside the list').toBe('sidebar')
+  await expect.poll(focused).toEqual({ page: true, overlay: false })
+})
+
+test('on Windows and Linux, the toolbar’s puzzle button clicked while the sidebar peeks opens the list across the window, under the button', async () => {
+  test.skip(process.platform === 'darwin', 'Windows and Linux only: on macOS the puzzle button is always in the sidebar')
+  await moveWindowOffThePointer()
+  await revealHiddenSidebar()
+  await expect.poll(overlayKind).toBe('sidebar')
+  await (await sidebar()).locator('.toolbar').getByRole('button', { name: 'Extensions', exact: true }).click()
+  await expect.poll(overlayKind).toBe('extensions')
+  const { width } = await app.evaluate(() => (globalThis as any).arcBrowser.window.size())
+  expect(await overlayBounds()).toEqual({ x: 0, y: 0, width, height: expect.any(Number) })
 })
 
 for (const sidebarRight of [false, true]) {
